@@ -9,7 +9,10 @@
     "dependencies"
   ],
   "prHourlyLimit": 2,
-  "gitIgnoredAuthors": ["github-actions[bot]@users.noreply.github.com"],
+  "gitIgnoredAuthors": [
+    "github-actions[bot]@users.noreply.github.com",
+    "perses-team+bot@googlegroups.com"
+  ],
   "customManagers": [
     {
       "customType": "regex",
