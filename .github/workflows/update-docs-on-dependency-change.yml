@@ -3,11 +3,13 @@ name: update-docs-on-dependency-change
 on:
   pull_request:
     types: [opened, labeled, synchronize]
+    paths:
+      - 'charts/**'
 
 jobs:
   update-docs:
     name: Update Docs and Commit
-    if: contains(github.event.pull_request.labels.*.name, 'dependencies')
+    if: github.actor == 'renovate[bot]' && contains(github.event.pull_request.labels.*.name, 'dependencies')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -17,6 +19,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
+          token: ${{ secrets.BOT_TOKEN }}
 
       - uses: perses/github-actions@v0.13.0
       - uses: ./.github/perses-ci/actions/setup_environment
@@ -31,13 +34,13 @@ jobs:
 
       - name: Commit and push changes
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
+          git config --local user.email "perses-team+bot@googlegroups.com"
+          git config --local user.name "perses-bot"
 
           git add charts/ '*.md'
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "chore: update generated docs"
+            git commit -s -m "chore: update generated docs"
             git push origin "${{ github.event.pull_request.head.ref }}"
           fi
