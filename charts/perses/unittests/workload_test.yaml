@@ -253,16 +253,84 @@ tests:
   - it: should track config.yaml and datasources checksums independently when datasources are set
     template: templates/statefulset.yaml
     set:
-      datasources:
+      datasources: &checksumDatasources
         - kind: Datasource
           metadata:
             name: demo
           spec: {}
     asserts:
-      - isNotNullOrEmpty:
+      - equal: &statefulsetConfigChecksum
           path: spec.template.metadata.annotations["checksum/config"]
-      - isNotNullOrEmpty:
+          value: 1866dd5b190edee396e5997e18238e75ee1e8a21137464ecfe55d6d2578e7164
+      - equal: &datasourcesChecksum
           path: spec.template.metadata.annotations["checksum/datasources"]
+          value: c0ab71568e4b7a39fcf540d7795fcfb6685836fb7900649a3dc68858e72596e6
+
+  - it: should change only the StatefulSet config checksum when config changes
+    template: templates/statefulset.yaml
+    set:
+      config.security.readonly: true
+      datasources: *checksumDatasources
+    asserts:
+      - notEqual: *statefulsetConfigChecksum
+      - equal: *datasourcesChecksum
+
+  - it: should change only the StatefulSet datasources checksum when datasources change
+    template: templates/statefulset.yaml
+    set:
+      datasources: &changedChecksumDatasources
+        - kind: Datasource
+          metadata:
+            name: other
+          spec: {}
+    asserts:
+      - equal: *statefulsetConfigChecksum
+      - notEqual: *datasourcesChecksum
+
+  - it: should always set a Deployment config.yaml checksum annotation
+    template: templates/deployment.yaml
+    set: &checksumSqlConfig
+      config.database.file: null
+      config.database.sql:
+        user: user
+        password: password
+        net: tcp
+        addr: localhost:3306
+        db_name: perses
+    asserts:
+      - equal: &deploymentConfigChecksum
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: 4ace0c025c1173313e2f23eb4cb24a8472bf336bf13a660e19fcde9daca1b29d
+      - notExists:
+          path: spec.template.metadata.annotations["checksum/datasources"]
+
+  - it: should track Deployment config.yaml and datasources checksums independently
+    template: templates/deployment.yaml
+    set:
+      <<: *checksumSqlConfig
+      datasources: *checksumDatasources
+    asserts:
+      - equal: *deploymentConfigChecksum
+      - equal: *datasourcesChecksum
+
+  - it: should change only the Deployment config checksum when config changes
+    template: templates/deployment.yaml
+    set:
+      <<: *checksumSqlConfig
+      config.security.readonly: true
+      datasources: *checksumDatasources
+    asserts:
+      - notEqual: *deploymentConfigChecksum
+      - equal: *datasourcesChecksum
+
+  - it: should change only the Deployment datasources checksum when datasources change
+    template: templates/deployment.yaml
+    set:
+      <<: *checksumSqlConfig
+      datasources: *changedChecksumDatasources
+    asserts:
+      - equal: *deploymentConfigChecksum
+      - notEqual: *datasourcesChecksum
 
   - it: should preserve ConfigMap annotations when datasources and config.annotations are both set
     template: templates/config.yaml
@@ -275,6 +343,18 @@ tests:
           metadata:
             name: demo
           spec: {}
+    asserts:
+      - equal:
+          path: metadata.annotations["example.com/managed-by"]
+          value: perses
+
+  - it: should preserve ConfigMap annotations with SQL and datasources configured
+    template: templates/config.yaml
+    set:
+      <<: *checksumSqlConfig
+      config.annotations:
+        example.com/managed-by: perses
+      datasources: *checksumDatasources
     asserts:
       - equal:
           path: metadata.annotations["example.com/managed-by"]
