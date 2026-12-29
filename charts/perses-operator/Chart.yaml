@@ -47,6 +47,103 @@ annotations:
       name: persesglobaldatasources.perses.dev
       displayName: Perses Global Datasource
       description: Syncs a global datasource to a Perses instance
+  "artifacthub.io/crdsExamples": |
+    - apiVersion: perses.dev/v1alpha2
+      kind: Perses
+      metadata:
+        name: perses-sample
+        labels:
+          app.kubernetes.io/instance: perses-sample
+      spec:
+        config:
+          database:
+            file:
+              folder: /perses
+              extension: yaml
+        containerPort: 8080
+        livenessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 5
+        readinessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 5
+        resources:
+          requests:
+            memory: 128Mi
+    - apiVersion: perses.dev/v1alpha2
+      kind: PersesDashboard
+      metadata:
+        name: perses-dashboard-sample
+      spec:
+        instanceSelector:
+          matchLabels:
+            app.kubernetes.io/instance: perses-sample
+        config:
+          display:
+            name: Perses Dashboard Sample
+          duration: 5m
+          panels:
+            defaultTimeSeriesChart:
+              kind: Panel
+              spec:
+                display:
+                  name: Default Time Series Panel
+                plugin:
+                  kind: TimeSeriesChart
+                  spec: {}
+                queries:
+                  - kind: TimeSeriesQuery
+                    spec:
+                      plugin:
+                        kind: PrometheusTimeSeriesQuery
+                        spec:
+                          query: up
+          layouts:
+            - kind: Grid
+              spec:
+                items:
+                  - x: 0
+                    'y': 0
+                    width: 12
+                    height: 6
+                    content:
+                      '$ref': '#/spec/panels/defaultTimeSeriesChart'
+    - apiVersion: perses.dev/v1alpha2
+      kind: PersesDatasource
+      metadata:
+        name: perses-datasource-sample
+      spec:
+        instanceSelector:
+          matchLabels:
+            app.kubernetes.io/instance: perses-sample
+        config:
+          display:
+            name: Default Datasource
+          default: true
+          plugin:
+            kind: PrometheusDatasource
+            spec:
+              directUrl: https://prometheus.demo.prometheus.io
+    - apiVersion: perses.dev/v1alpha2
+      kind: PersesGlobalDatasource
+      metadata:
+        name: perses-globaldatasource-sample
+      spec:
+        instanceSelector:
+          matchLabels:
+            app.kubernetes.io/instance: perses-sample
+        config:
+          display:
+            name: Default Global Datasource
+          default: true
+          plugin:
+            kind: PrometheusDatasource
+            spec:
+              directUrl: https://prometheus.demo.prometheus.io
   "artifacthub.io/images": |
     - name: manager
       image: docker.io/persesdev/perses-operator:v0.6.1
